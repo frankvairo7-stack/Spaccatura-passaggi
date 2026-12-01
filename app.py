@@ -970,6 +970,9 @@ stats_by_person = {
         "Passaggi dati": 0,
         "Viaggi da passeggero": 0,
         "Km da passeggero": 0.0,
+        "Passeggeri trasportati": 0,
+        "Ultimo viaggio alla guida": None,
+        "Viaggio più lungo (km)": 0.0,
         "Giorni": {day: 0 for day in weekday_names}
     }
     for friend in friends
@@ -977,20 +980,32 @@ stats_by_person = {
 
 for trip in filtered_trips:
     driver_name = name_by_id.get(trip["driver_id"])
+    passengers = trip.get("passengers", [])
+
     if driver_name in stats_by_person:
-        stats_by_person[driver_name]["Viaggi alla guida"] += 1
-        stats_by_person[driver_name]["Km alla guida"] += float(trip["km"])
+        person_stats = stats_by_person[driver_name]
+        trip_km = float(trip["km"])
+        trip_date = str(trip.get("travel_date", ""))[:10]
+
+        person_stats["Viaggi alla guida"] += 1
+        person_stats["Km alla guida"] += trip_km
+        person_stats["Passaggi dati"] += len(passengers)
+        person_stats["Passeggeri trasportati"] += len(passengers)
+        person_stats["Viaggio più lungo (km)"] = max(
+            person_stats["Viaggio più lungo (km)"], trip_km
+        )
+
+        if trip_date and (
+            person_stats["Ultimo viaggio alla guida"] is None
+            or trip_date > person_stats["Ultimo viaggio alla guida"]
+        ):
+            person_stats["Ultimo viaggio alla guida"] = trip_date
+
         try:
-            trip_day = datetime.strptime(
-                str(trip["travel_date"])[:10], "%Y-%m-%d"
-            ).weekday()
-            stats_by_person[driver_name]["Giorni"][weekday_names[trip_day]] += 1
+            trip_day = datetime.strptime(trip_date, "%Y-%m-%d").weekday()
+            person_stats["Giorni"][weekday_names[trip_day]] += 1
         except (TypeError, ValueError):
             pass
-
-    passengers = trip.get("passengers", [])
-    if driver_name in stats_by_person:
-        stats_by_person[driver_name]["Passaggi dati"] += len(passengers)
 
     for passenger in passengers:
         passenger_name = name_by_id.get(passenger["friend_id"])
@@ -1007,11 +1022,27 @@ for person_name, values in stats_by_person.items():
         values["Km alla guida"] / driven_trips
         if driven_trips else 0.0
     )
+    average_passengers = (
+        values["Passeggeri trasportati"] / driven_trips
+        if driven_trips else 0.0
+    )
+    last_trip = values["Ultimo viaggio alla guida"]
+    try:
+        last_trip_display = (
+            datetime.strptime(last_trip, "%Y-%m-%d").strftime("%d/%m/%Y")
+            if last_trip else "—"
+        )
+    except ValueError:
+        last_trip_display = last_trip or "—"
+
     stats_rows.append({
         "Persona": person_name,
         "Viaggi alla guida": driven_trips,
         "Km alla guida": round(values["Km alla guida"], 1),
         "Km medi per viaggio": round(average_km, 1),
+        "Passeggeri medi per viaggio": round(average_passengers, 2),
+        "Ultimo viaggio alla guida": last_trip_display,
+        "Viaggio più lungo (km)": round(values["Viaggio più lungo (km)"], 1),
         "Passaggi dati": values["Passaggi dati"],
         "Viaggi da passeggero": values["Viaggi da passeggero"],
         "Km da passeggero": round(values["Km da passeggero"], 1)
