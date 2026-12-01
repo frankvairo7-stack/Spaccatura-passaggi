@@ -1086,31 +1086,6 @@ else:
         "Puoi confrontare, per esempio, chi usa più spesso l'auto il venerdì o il sabato."
     )
 
-    st.markdown("**📏 Lunghezza media dei viaggi alla guida**")
-    average_df = pd.DataFrame([
-        {
-            "Persona": person_name,
-            "Viaggi alla guida": values["Viaggi alla guida"],
-            "Km totali": round(values["Km alla guida"], 1),
-            "Km medi per viaggio": round(
-                values["Km alla guida"] / values["Viaggi alla guida"], 1
-            ) if values["Viaggi alla guida"] else 0.0
-        }
-        for person_name, values in stats_by_person.items()
-        if selected_person == "Tutto il gruppo" or person_name == selected_person
-    ]).sort_values(
-        by="Km medi per viaggio", ascending=False
-    )
-    st.dataframe(
-        average_df,
-        use_container_width=True,
-        hide_index=True
-    )
-    st.caption(
-        "I chilometri medi sono calcolati dividendo i km complessivi dell'auto "
-        "per il numero di viaggi in cui la persona era alla guida."
-    )
-
     if selected_person == "Tutto il gruppo":
         st.markdown("**Classifiche del periodo**")
 
@@ -1135,7 +1110,7 @@ else:
             st.bar_chart(passenger_chart)
     else:
         person_stats = stats_by_person[selected_person]
-        metric_col1, metric_col2, metric_col3 = st.columns(3)
+        metric_col1, metric_col2 = st.columns(2)
         metric_col1.metric(
             "Viaggi alla guida",
             person_stats["Viaggi alla guida"]
@@ -1143,12 +1118,6 @@ else:
         metric_col2.metric(
             "Km alla guida",
             format_km(person_stats["Km alla guida"])
-        )
-        metric_col3.metric(
-            "Km medi per viaggio",
-            format_km(
-                person_stats["Km alla guida"] / person_stats["Viaggi alla guida"]
-            ) if person_stats["Viaggi alla guida"] else "0"
         )
 
     st.caption(
